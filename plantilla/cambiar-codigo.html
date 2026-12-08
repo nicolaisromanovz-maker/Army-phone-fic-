@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cambiar el código del celular</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 14px;color:#222;line-height:1.5}
+h1{font-size:22px}
+label{display:block;font-weight:600;margin-top:16px}
+textarea{width:100%;height:150px;font-family:monospace;font-size:12px}
+input{font-size:18px;padding:6px 8px;width:220px}
+button{margin-top:16px;font-size:16px;padding:10px 18px;border:0;border-radius:8px;background:#7b3fbf;color:#fff;cursor:pointer}
+#msg{margin-top:12px;font-weight:600}
+.ok{color:#2e7d32}.mal{color:#c62828}
+small{color:#666}
+</style>
+</head>
+<body>
+<h1>Cambiar el código del celular 🔒</h1>
+<p>1. Pegá abajo <b>todo</b> el HTML de tu celular.<br>2. Escribí el código nuevo (solo números).<br>3. Tocá <b>Generar</b> y copiá el resultado.</p>
+
+<label>HTML de tu celular</label>
+<textarea id="entrada" placeholder="Pegá acá todo el HTML…"></textarea>
+
+<label>Código nuevo</label>
+<input id="codigo" inputmode="numeric" placeholder="ej: 13062013">
+<small>De 4 a 8 números. Cuantos más números, más largo queda el HTML.</small>
+
+<label>Pista (opcional)</label>
+<input id="pista" style="width:100%" placeholder="ej: el día que empezó todo 💜 (DDMMAAAA)">
+<small>Si lo dejás vacío, queda la pista que ya tenías.</small>
+
+<br><button id="generar">Generar</button>
+<div id="msg"></div>
+
+<label>Resultado (copialo y pegalo en AO3)</label>
+<textarea id="salida" readonly></textarea>
+<button id="copiar">Copiar resultado</button>
+
+<script>
+function puntos(n, total, error){
+  let h = '<div class="puntos' + (error ? ' puntos-error' : '') + '">';
+  for (let i = 0; i < total; i++) h += '<span class="punto' + (i < n ? ' punto-lleno' : '') + '"></span>';
+  return h + '</div>';
+}
+function teclado(codigo, cabecera, premio){
+  const total = codigo.length;
+  const zonaMal = c => '<details class="mal"><summary class="zona"><span class="borrar">Borrar</span></summary>\n' + c + '\n</details>';
+  const caminoMal = n => n === total
+    ? '<div class="cod">' + puntos(n, total, true) + '<div class="error-codigo">Código incorrecto</div></div>'
+    : '<div class="cod">' + puntos(n, total) + '\n' + zonaMal(caminoMal(n + 1)) + '\n</div>';
+  const controles = n => zonaMal(caminoMal(n + 1)) + '\n<details class="ok"><summary class="tecla-inv t' + codigo[n] +
+    '"><span class="borrar">Borrar</span></summary>\n' + caminoOk(n + 1) + '\n</details>';
+  const caminoOk = n => n === total ? premio : '<div class="cod">' + puntos(n, total) + '\n' + controles(n) + '\n</div>';
+  let teclas = '';
+  for (const d of '1234567890') teclas += '<span class="tecla t' + d + '">' + d + '</span>';
+  return '<div class="bloqueo">\n' + cabecera + '\n' + puntos(0, total) + '\n' + teclas + '\n' + controles(0) + '\n</div>';
+}
+const msg = (t, ok) => { const m = document.getElementById('msg'); m.textContent = t; m.className = ok ? 'ok' : 'mal'; };
+
+document.getElementById('generar').onclick = () => {
+  const html = document.getElementById('entrada').value.trim();
+  const codigo = document.getElementById('codigo').value.trim();
+  const pistaNueva = document.getElementById('pista').value.trim();
+  if (!html) return msg('Falta pegar el HTML de tu celular.');
+  if (!/^[0-9]{4,8}$/.test(codigo)) return msg('El código tiene que tener de 4 a 8 números, sin espacios.');
+
+  const doc = new DOMParser().parseFromString('<div id="raiz">' + html + '</div>', 'text/html');
+  const raiz = doc.getElementById('raiz');
+  const desbloq = raiz.querySelector('details.desbloq');
+  const teclado0 = desbloq && desbloq.querySelector(':scope > div.bloqueo');
+  const inicio = teclado0 && teclado0.querySelector('div.inicio');
+  if (!inicio) return msg('No encontré el celular en ese HTML. ¿Lo pegaste completo?');
+
+  let cab = '';
+  for (const sel of ['img.fondo', '.cel-status', '.bloqueo-titulo', '.pista']) {
+    const el = teclado0.querySelector(':scope > ' + sel);
+    if (!el) continue;
+    if (sel === '.pista' && pistaNueva) { el.textContent = 'pista: ' + pistaNueva.replace(/^pista:\s*/i, ''); }
+    cab += el.outerHTML;
+  }
+  if (pistaNueva && !teclado0.querySelector(':scope > .pista')) cab += '<div class="pista">pista: ' + pistaNueva + '</div>';
+
+  const nuevo = doc.createElement('div');
+  nuevo.innerHTML = teclado(codigo, cab, inicio.outerHTML);
+  teclado0.replaceWith(nuevo.firstElementChild);
+  document.getElementById('salida').value = raiz.innerHTML;
+  msg('¡Listo! El código nuevo es ' + codigo + '. Copiá el resultado y pegalo en AO3.', true);
+};
+document.getElementById('copiar').onclick = () => {
+  const s = document.getElementById('salida'); s.select(); document.execCommand('copy'); msg('Copiado ✔', true);
+};
+</script>
+</body>
+</html>
